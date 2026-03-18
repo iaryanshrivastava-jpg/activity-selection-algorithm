@@ -1,0 +1,690 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Activity Selection — Greedy Algorithm</title>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Syne:wght@400;500;700;800&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:        #0d0f14;
+      --bg2:       #13151c;
+      --bg3:       #1a1d27;
+      --border:    rgba(255,255,255,0.08);
+      --border2:   rgba(255,255,255,0.15);
+      --accent:    #4f9cf9;
+      --accent2:   #38e8a0;
+      --warn:      #f9a94f;
+      --danger:    #f96f6f;
+      --text:      #e8eaf2;
+      --text2:     #8a8fa8;
+      --text3:     #555a70;
+      --radius:    10px;
+      --radius-lg: 16px;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: 'Syne', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 2rem 1rem 4rem;
+    }
+
+    .wrapper { max-width: 860px; margin: 0 auto; }
+
+    /* ── Header ── */
+    header {
+      margin-bottom: 2rem;
+      padding-bottom: 1.5rem;
+      border-bottom: 1px solid var(--border);
+    }
+    .header-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      color: var(--accent2);
+      background: rgba(56,232,160,0.1);
+      border: 1px solid rgba(56,232,160,0.25);
+      border-radius: 4px;
+      padding: 3px 10px;
+      margin-bottom: 10px;
+      letter-spacing: 0.08em;
+    }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent2); animation: pulse 1.8s infinite; }
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+    header h1 { font-size: clamp(24px,5vw,38px); font-weight: 800; line-height: 1.1; letter-spacing: -0.02em; color: #fff; margin-bottom: 8px; }
+    header h1 span { color: var(--accent); }
+    header p { font-size: 14px; color: var(--text2); line-height: 1.6; }
+
+    /* ── Server status bar ── */
+    #server-status {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      padding: 8px 14px;
+      border-radius: var(--radius);
+      border: 1px solid var(--border2);
+      background: var(--bg3);
+      margin-bottom: 1.5rem;
+    }
+    .status-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+    .status-dot.ok      { background: var(--accent2); box-shadow: 0 0 6px var(--accent2); }
+    .status-dot.error   { background: var(--danger);  box-shadow: 0 0 6px var(--danger); }
+    .status-dot.checking{ background: var(--warn);    animation: pulse 1s infinite; }
+
+    /* ── Grid & Cards ── */
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1rem; }
+    @media(max-width:620px){ .grid { grid-template-columns:1fr; } }
+    .full { grid-column: 1 / -1; }
+
+    .card {
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 1.25rem 1.5rem;
+      transition: border-color 0.2s;
+    }
+    .card:hover { border-color: var(--border2); }
+    .card-title {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px;
+      letter-spacing: 0.1em;
+      color: var(--text3);
+      text-transform: uppercase;
+      margin-bottom: 1rem;
+    }
+
+    /* ── Form ── */
+    .form-row { display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; }
+    .field { display: flex; flex-direction: column; gap: 5px; }
+    .field label { font-size: 11px; color: var(--text2); font-family: 'JetBrains Mono', monospace; letter-spacing: 0.05em; }
+
+    input[type="text"], input[type="number"] {
+      background: var(--bg3);
+      border: 1px solid var(--border2);
+      border-radius: var(--radius);
+      padding: 8px 12px;
+      font-size: 14px;
+      font-family: 'Syne', sans-serif;
+      color: var(--text);
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    input[type="text"] { width: 180px; }
+    input[type="number"] { width: 80px; }
+    input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(79,156,249,0.12); }
+
+    /* ── Buttons ── */
+    .btn {
+      font-family: 'Syne', sans-serif;
+      font-size: 13px;
+      font-weight: 500;
+      padding: 9px 18px;
+      border-radius: var(--radius);
+      border: none;
+      cursor: pointer;
+      transition: all 0.15s;
+      white-space: nowrap;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn-primary   { background: var(--accent); color: #fff; }
+    .btn-primary:hover { background: #3a85e0; }
+    .btn-secondary { background: var(--bg3); color: var(--text2); border: 1px solid var(--border2); }
+    .btn-secondary:hover { color: var(--text); background: #22263a; }
+    .btn-danger    { background: transparent; color: var(--danger); border: 1px solid rgba(249,111,111,0.3); padding: 4px 10px; font-size: 12px; }
+    .btn-danger:hover { background: rgba(249,111,111,0.1); }
+    .btn-run {
+      background: linear-gradient(135deg, var(--accent2), #22c4e0);
+      color: #0d1a12;
+      font-weight: 700;
+      font-size: 14px;
+      padding: 11px 28px;
+    }
+    .btn-run:hover { filter: brightness(1.1); }
+    .btn-run:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 1rem; }
+
+    #error-msg { font-size: 12px; color: var(--danger); margin-top: 8px; min-height: 18px; font-family: 'JetBrains Mono', monospace; display: none; }
+
+    /* ── Activity Table ── */
+    .act-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .act-table th { font-family: 'JetBrains Mono', monospace; font-size: 10px; letter-spacing: 0.08em; color: var(--text3); text-align: left; padding: 0 10px 10px 0; border-bottom: 1px solid var(--border); text-transform: uppercase; }
+    .act-table td { padding: 10px 10px 10px 0; border-bottom: 1px solid var(--border); vertical-align: middle; }
+    .act-table tr:last-child td { border-bottom: none; }
+    .mono { font-family: 'JetBrains Mono', monospace; color: var(--accent); }
+    .empty-msg { text-align: center; color: var(--text3); font-size: 13px; padding: 1.5rem 0; font-family: 'JetBrains Mono', monospace; }
+
+    /* ── Stat Cards ── */
+    .stats-row { display: grid; grid-template-columns: repeat(3,1fr); gap: 10px; margin-bottom: 1rem; }
+    .stat-card { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 16px; }
+    .stat-label { font-family: 'JetBrains Mono', monospace; font-size: 10px; letter-spacing: 0.08em; color: var(--text3); text-transform: uppercase; margin-bottom: 6px; }
+    .stat-val { font-size: 28px; font-weight: 800; line-height: 1; }
+    .val-selected { color: var(--accent2); }
+    .val-rejected { color: var(--danger); }
+
+    /* ── Result Table ── */
+    .result-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .result-table th { font-family: 'JetBrains Mono', monospace; font-size: 10px; letter-spacing: 0.08em; color: var(--text3); text-align: left; padding: 0 12px 10px 0; border-bottom: 1px solid var(--border); text-transform: uppercase; }
+    .result-table td { padding: 10px 12px 10px 0; border-bottom: 1px solid var(--border); vertical-align: middle; }
+    .result-table tr:last-child td { border-bottom: none; }
+
+    .badge { display: inline-block; font-family: 'JetBrains Mono', monospace; font-size: 10px; font-weight: 700; letter-spacing: 0.06em; padding: 3px 8px; border-radius: 4px; }
+    .badge-yes { background: rgba(56,232,160,0.12); color: var(--accent2); border: 1px solid rgba(56,232,160,0.25); }
+    .badge-no  { background: rgba(249,111,111,0.10); color: var(--danger);  border: 1px solid rgba(249,111,111,0.20); }
+
+    /* ── Timeline ── */
+    .timeline-wrap { display: flex; flex-direction: column; gap: 8px; }
+    .tl-row   { display: flex; align-items: center; gap: 10px; }
+    .tl-name  { font-size: 11px; color: var(--text2); min-width: 110px; max-width: 110px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .tl-track { flex: 1; height: 26px; background: var(--bg3); border-radius: 5px; position: relative; overflow: hidden; }
+    .tl-bar   { height: 100%; position: absolute; top: 0; border-radius: 5px; display: flex; align-items: center; padding: 0 8px; font-family: 'JetBrains Mono', monospace; font-size: 10px; font-weight: 500; white-space: nowrap; }
+    .tl-time  { font-family: 'JetBrains Mono', monospace; font-size: 10px; color: var(--text3); min-width: 50px; text-align: right; }
+
+    /* ── Step Log ── */
+    .step-log  { font-family: 'JetBrains Mono', monospace; font-size: 12px; line-height: 2; color: var(--text2); }
+    .step-sel  { color: var(--accent2); }
+    .step-rej  { color: var(--danger); }
+    .step-info { color: var(--accent); }
+
+    /* ── C Source Code Display ── */
+    .code-tabs { display: flex; gap: 6px; border-bottom: 1px solid var(--border); padding-bottom: 0; margin-bottom: 0; }
+    .tab-btn { font-family: 'JetBrains Mono', monospace; font-size: 11px; padding: 8px 14px; background: transparent; border: none; color: var(--text3); cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px; letter-spacing: 0.04em; transition: color 0.15s; }
+    .tab-btn.active { color: var(--accent); border-bottom-color: var(--accent); }
+    .tab-btn:hover:not(.active) { color: var(--text2); }
+    .code-panel { display: none; }
+    .code-panel.active { display: block; }
+    pre { background: var(--bg); border: 1px solid var(--border); border-radius: 0 0 var(--radius-lg) var(--radius-lg); padding: 1.25rem 1.5rem; overflow-x: auto; font-family: 'JetBrains Mono', monospace; font-size: 12px; line-height: 1.8; color: var(--text2); max-height: 400px; }
+    .kw { color: #c792ea; } .fn { color: #82aaff; } .cm { color: #546e7a; font-style: italic; }
+    .st { color: #c3e88d; } .nm { color: var(--warn); } .ty { color: var(--accent2); }
+
+    /* ── Member Legend ── */
+    .members-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px,1fr)); gap: 10px; }
+    .member-card { background: var(--bg3); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px 14px; }
+    .member-num   { font-family: 'JetBrains Mono', monospace; font-size: 10px; color: var(--text3); margin-bottom: 4px; }
+    .member-title { font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 3px; }
+    .member-desc  { font-size: 11px; color: var(--text2); line-height: 1.5; }
+
+    /* ── Results Section ── */
+    #results-section { display: none; animation: fadeIn 0.3s ease; }
+    @keyframes fadeIn { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:translateY(0)} }
+
+    /* ── Loading Spinner ── */
+    .spinner {
+      display: inline-block;
+      width: 14px; height: 14px;
+      border: 2px solid rgba(255,255,255,0.2);
+      border-top-color: var(--accent2);
+      border-radius: 50%;
+      animation: spin 0.6s linear infinite;
+      vertical-align: middle;
+      margin-right: 6px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    footer { margin-top: 3rem; padding-top: 1.5rem; border-top: 1px solid var(--border); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+    footer p { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--text3); }
+    footer span { color: var(--accent2); }
+  </style>
+</head>
+<body>
+<div class="wrapper">
+
+  <!-- HEADER -->
+  <header>
+    <div class="header-tag"><div class="dot"></div> C BACKEND · GREEDY ALGORITHM · O(n log n)</div>
+    <h1>Activity <span>Selection</span><br>Event Scheduler</h1>
+    <p>Add your events below. The greedy algorithm runs as a real <strong>compiled C program</strong> on the server.</p>
+  </header>
+
+  <!-- SERVER STATUS -->
+  <div id="server-status">
+    <div class="status-dot checking" id="sdot"></div>
+    <span id="stext">Checking C backend connection...</span>
+  </div>
+
+  <!-- ADD ACTIVITY -->
+  <div class="grid">
+    <div class="card full">
+      <div class="card-title">// Member 1 — Input Handler · Add New Activity</div>
+      <div class="form-row">
+        <div class="field">
+          <label>Event Name</label>
+          <input type="text" id="inp-name" placeholder="e.g. Morning Lecture"/>
+        </div>
+        <div class="field">
+          <label>Start Time</label>
+          <input type="number" id="inp-start" placeholder="0" min="0"/>
+        </div>
+        <div class="field">
+          <label>Finish Time</label>
+          <input type="number" id="inp-finish" placeholder="3" min="1"/>
+        </div>
+        <div class="field" style="justify-content:flex-end;">
+          <button class="btn btn-primary" onclick="addActivity()">+ Add Event</button>
+        </div>
+      </div>
+      <div id="error-msg"></div>
+    </div>
+  </div>
+
+  <!-- ACTIVITY LIST -->
+  <div class="grid">
+    <div class="card full">
+      <div class="card-title">// Member 1 — Activity List</div>
+      <div id="activity-list"><div class="empty-msg">No activities yet — add some above or load the sample.</div></div>
+      <div class="btn-row">
+        <button class="btn btn-run" id="run-btn" onclick="runGreedy()">▶ Run Greedy (C Backend)</button>
+        <button class="btn btn-secondary" onclick="loadSample()">Load Sample</button>
+        <button class="btn btn-secondary" onclick="clearAll()">Clear All</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- RESULTS -->
+  <div id="results-section">
+    <div class="stats-row">
+      <div class="stat-card"><div class="stat-label">Total</div><div class="stat-val" id="stat-total">0</div></div>
+      <div class="stat-card"><div class="stat-label">✔ Selected</div><div class="stat-val val-selected" id="stat-sel">0</div></div>
+      <div class="stat-card"><div class="stat-label">✘ Rejected</div><div class="stat-val val-rejected" id="stat-rej">0</div></div>
+    </div>
+
+    <div class="grid">
+      <div class="card full">
+        <div class="card-title">// Member 4 — Output · Selected Activities (from C)</div>
+        <div id="result-table-wrap"></div>
+      </div>
+      <div class="card full">
+        <div class="card-title">// Member 4 — Timeline View</div>
+        <div class="timeline-wrap" id="timeline"></div>
+      </div>
+      <div class="card full">
+        <div class="card-title">// Member 3 — Greedy Step-by-Step Trace (C Output)</div>
+        <div class="step-log" id="step-log"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- C SOURCE CODE TABS -->
+  <div class="grid" style="margin-top:1rem;">
+    <div class="card full">
+      <div class="card-title" style="margin-bottom:1rem;">// C Source Code — 5 Member Division</div>
+      <div class="code-tabs">
+        <button class="tab-btn active" onclick="switchTab('m1')">Member 1</button>
+        <button class="tab-btn" onclick="switchTab('m2')">Member 2</button>
+        <button class="tab-btn" onclick="switchTab('m3')">Member 3</button>
+        <button class="tab-btn" onclick="switchTab('m4')">Member 4</button>
+        <button class="tab-btn" onclick="switchTab('m5')">Member 5</button>
+      </div>
+
+      <div id="tab-m1" class="code-panel active"><pre>
+<span class="cm">// ============================================================
+// MEMBER 1 — Data Structure & Input Handling
+// ============================================================</span>
+
+<span class="kw">#include</span> <span class="st">&lt;stdio.h&gt;</span>
+<span class="kw">#include</span> <span class="st">&lt;string.h&gt;</span>
+<span class="kw">#define</span> <span class="nm">MAX</span> <span class="nm">100</span>
+
+<span class="kw">typedef</span> <span class="kw">struct</span> {
+    <span class="ty">int</span>  id;
+    <span class="ty">int</span>  start;
+    <span class="ty">int</span>  finish;
+    <span class="ty">char</span> name[<span class="nm">64</span>];
+} <span class="ty">Activity</span>;
+
+<span class="cm">// Reads JSON array from stdin sent by the browser
+// e.g. [{"id":1,"name":"Yoga","start":0,"finish":2}, ...]</span>
+<span class="ty">int</span> <span class="fn">parseActivities</span>(<span class="kw">const</span> <span class="ty">char</span> *json, <span class="ty">Activity</span> arr[]) {
+    <span class="ty">int</span> count = <span class="nm">0</span>;
+    <span class="kw">const</span> <span class="ty">char</span> *p = strchr(json, <span class="st">'['</span>);
+    <span class="kw">while</span> ((p = strchr(p, <span class="st">'{'</span>)) != NULL &amp;&amp; count &lt; MAX) {
+        <span class="kw">const</span> <span class="ty">char</span> *end = strchr(p, <span class="st">'}'</span>);
+        <span class="kw">if</span> (!end) <span class="kw">break</span>;
+        <span class="ty">char</span> obj[<span class="nm">256</span>];
+        strncpy(obj, p, end - p + <span class="nm">1</span>);
+        obj[end - p + <span class="nm">1</span>] = <span class="st">'\0'</span>;
+        <span class="ty">Activity</span> a; memset(&amp;a, <span class="nm">0</span>, <span class="kw">sizeof</span>(a));
+        extractInt(obj, <span class="st">"id"</span>,     &amp;a.id);
+        extractInt(obj, <span class="st">"start"</span>,  &amp;a.start);
+        extractInt(obj, <span class="st">"finish"</span>, &amp;a.finish);
+        extractString(obj, <span class="st">"name"</span>, a.name, <span class="kw">sizeof</span>(a.name));
+        arr[count++] = a;
+        p = end + <span class="nm">1</span>;
+    }
+    <span class="kw">return</span> count;
+}</pre></div>
+
+      <div id="tab-m2" class="code-panel"><pre>
+<span class="cm">// ============================================================
+// MEMBER 2 — Sorting by Finish Time (Bubble Sort)
+// ============================================================</span>
+
+<span class="ty">void</span> <span class="fn">sortByFinishTime</span>(<span class="ty">Activity</span> arr[], <span class="ty">int</span> n) {
+    <span class="ty">Activity</span> temp;
+    <span class="kw">for</span> (<span class="ty">int</span> i = <span class="nm">0</span>; i &lt; n - <span class="nm">1</span>; i++) {
+        <span class="kw">for</span> (<span class="ty">int</span> j = <span class="nm">0</span>; j &lt; n - i - <span class="nm">1</span>; j++) {
+            <span class="kw">if</span> (arr[j].finish &gt; arr[j+<span class="nm">1</span>].finish) {
+                temp       = arr[j];
+                arr[j]     = arr[j+<span class="nm">1</span>];
+                arr[j+<span class="nm">1</span>] = temp;
+            }
+        }
+    }
+}
+
+<span class="cm">/* WHY SORT BY FINISH TIME?
+   Picking the activity that ends earliest always leaves
+   the most room for future activities — the greedy choice. */</span></pre></div>
+
+      <div id="tab-m3" class="code-panel"><pre>
+<span class="cm">// ============================================================
+// MEMBER 3 — Greedy Algorithm (Core Selection Logic)
+// ============================================================</span>
+
+<span class="ty">int</span> <span class="fn">greedySelect</span>(<span class="ty">Activity</span> arr[], <span class="ty">int</span> n, <span class="ty">int</span> selected[]) {
+    <span class="kw">if</span> (n == <span class="nm">0</span>) <span class="kw">return</span> <span class="nm">0</span>;
+
+    <span class="ty">int</span> count = <span class="nm">0</span>;
+    selected[count++] = <span class="nm">0</span>;          <span class="cm">// always pick first (earliest finish)</span>
+    <span class="ty">int</span> lastFinish = arr[<span class="nm">0</span>].finish;
+
+    <span class="kw">for</span> (<span class="ty">int</span> i = <span class="nm">1</span>; i &lt; n; i++) {
+        <span class="kw">if</span> (arr[i].start &gt;= lastFinish) {   <span class="cm">// no overlap</span>
+            selected[count++] = i;
+            lastFinish = arr[i].finish;
+        }
+    }
+    <span class="kw">return</span> count;
+}
+
+<span class="cm">/* COMPLEXITY
+   Time:  O(n log n) — dominated by sorting
+   Space: O(n)       — for selected[] array
+   
+   CORRECTNESS (Exchange Argument):
+   Replacing any selected activity with a later-finishing
+   one can only reduce future options — never improve them.
+   Therefore the greedy choice is always optimal. */</span></pre></div>
+
+      <div id="tab-m4" class="code-panel"><pre>
+<span class="cm">// ============================================================
+// MEMBER 4 — JSON Output Builder
+// ============================================================</span>
+
+<span class="cm">// Builds JSON response sent back to the browser:
+// {
+//   "selected": [...],
+//   "rejected": [...],
+//   "sorted":   [...],   // for timeline
+//   "steps":    [...],   // greedy trace log
+//   "total": N, "selectedCount": N, "rejectedCount": N
+// }</span>
+
+<span class="ty">void</span> <span class="fn">buildJSON</span>(<span class="ty">Activity</span> arr[], <span class="ty">int</span> n,
+               <span class="ty">int</span> selected[], <span class="ty">int</span> count,
+               <span class="ty">int</span> isSelected[]) {
+    <span class="cm">// selected[]  — indices of picked activities
+    // isSelected[]— lookup array: isSelected[i]=1 if picked</span>
+    printf(<span class="st">"{\"selected\":["</span>);
+    <span class="kw">for</span> (<span class="ty">int</span> i = <span class="nm">0</span>; i &lt; count; i++) {
+        <span class="ty">int</span> idx = selected[i];
+        printf(<span class="st">"%s{\"id\":%d,\"name\":\"%s\","</span>
+               <span class="st">"\"start\":%d,\"finish\":%d}"</span>,
+               i ? <span class="st">","</span> : <span class="st">""</span>,
+               arr[idx].id, arr[idx].name,
+               arr[idx].start, arr[idx].finish);
+    }
+    printf(<span class="st">"]}"</span>);  <span class="cm">// ... (rejected, sorted, steps follow)</span>
+}</pre></div>
+
+      <div id="tab-m5" class="code-panel"><pre>
+<span class="cm">// ============================================================
+// MEMBER 5 — Main Function & Server I/O
+// ============================================================</span>
+
+<span class="ty">int</span> <span class="fn">main</span>() {
+    <span class="ty">char</span>     input[<span class="nm">8192</span>];
+    <span class="ty">int</span>      total = <span class="nm">0</span>, c;
+    <span class="ty">Activity</span> activities[MAX];
+    <span class="ty">int</span>      selected[MAX];
+
+    <span class="cm">// Read JSON from stdin (sent by Python server)</span>
+    <span class="kw">while</span> ((c = fgetc(stdin)) != EOF &amp;&amp; total &lt; <span class="nm">8191</span>)
+        input[total++] = (<span class="ty">char</span>)c;
+    input[total] = <span class="st">'\0'</span>;
+
+    <span class="ty">int</span> n = <span class="fn">parseActivities</span>(input, activities);   <span class="cm">// Member 1</span>
+    <span class="kw">if</span> (n == <span class="nm">0</span>) { printf(<span class="st">"{\"error\":\"No activities\"}"</span>); <span class="kw">return</span> <span class="nm">0</span>; }
+
+    <span class="fn">sortByFinishTime</span>(activities, n);               <span class="cm">// Member 2</span>
+    <span class="ty">int</span> count = <span class="fn">greedySelect</span>(activities, n, selected); <span class="cm">// Member 3</span>
+    <span class="fn">buildJSON</span>(activities, n, selected, count, ...); <span class="cm">// Member 4</span>
+
+    <span class="kw">return</span> <span class="nm">0</span>;
+}
+
+<span class="cm">// Flow:
+//  Browser → POST /run (JSON) → Python server
+//         → stdin → C binary → stdout → Python server
+//         → HTTP response → Browser renders results</span></pre></div>
+    </div>
+  </div>
+
+  <!-- MEMBER LEGEND -->
+  <div class="grid" style="margin-top:1rem;">
+    <div class="card full">
+      <div class="card-title">// Group Member Division</div>
+      <div class="members-grid">
+        <div class="member-card"><div class="member-num">MEMBER 1</div><div class="member-title">Data & Input</div><div class="member-desc">Activity struct, JSON parser, stdin reader</div></div>
+        <div class="member-card"><div class="member-num">MEMBER 2</div><div class="member-title">Sorting</div><div class="member-desc">Bubble sort by finish time</div></div>
+        <div class="member-card"><div class="member-num">MEMBER 3</div><div class="member-title">Greedy Core</div><div class="member-desc">O(n) greedy selection logic</div></div>
+        <div class="member-card"><div class="member-num">MEMBER 4</div><div class="member-title">JSON Output</div><div class="member-desc">Builds JSON response for browser</div></div>
+        <div class="member-card"><div class="member-num">MEMBER 5</div><div class="member-title">Main & I/O</div><div class="member-desc">main(), stdin/stdout, server flow</div></div>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    <p>Activity Selection — <span>Real C Backend</span></p>
+    <p>Python Server · Compiled C · O(n log n)</p>
+  </footer>
+</div>
+
+<script>
+  const API = 'http://localhost:8000/run';
+  let activities = [];
+  let nextId = 1;
+
+  const PALETTE = [
+    {bg:'#4f9cf9',fg:'#fff'},{bg:'#38e8a0',fg:'#0d1a12'},
+    {bg:'#f9a94f',fg:'#1a0d00'},{bg:'#c792ea',fg:'#fff'},
+    {bg:'#f96f6f',fg:'#fff'},{bg:'#22c4e0',fg:'#001f26'},
+    {bg:'#e8f94f',fg:'#1a1a00'},{bg:'#f94fa4',fg:'#fff'},
+  ];
+
+  // ── Server health check ───────────────────────────────────
+  async function checkServer() {
+    const dot  = document.getElementById('sdot');
+    const text = document.getElementById('stext');
+    try {
+      const r = await fetch(API, {
+        method: 'POST',
+        headers: {'Content-Type':'application/json'},
+        body: JSON.stringify([{id:1,name:'test',start:0,finish:1}]),
+        signal: AbortSignal.timeout(2000)
+      });
+      if (r.ok) {
+        dot.className  = 'status-dot ok';
+        text.textContent = 'C backend connected — server.py is running on localhost:8000';
+      } else throw new Error();
+    } catch {
+      dot.className  = 'status-dot error';
+      text.innerHTML = 'C backend offline — run: <strong style="color:#f9a94f;">python server.py</strong> in your project folder, then refresh.';
+    }
+  }
+  checkServer();
+
+  // ── Error display ─────────────────────────────────────────
+  function showError(msg) {
+    const el = document.getElementById('error-msg');
+    el.textContent = '⚠ ' + msg;
+    el.style.display = 'block';
+    setTimeout(() => el.style.display = 'none', 3500);
+  }
+
+  // ── Add activity ──────────────────────────────────────────
+  function addActivity() {
+    const name   = document.getElementById('inp-name').value.trim() || ('Activity ' + nextId);
+    const start  = parseInt(document.getElementById('inp-start').value);
+    const finish = parseInt(document.getElementById('inp-finish').value);
+    if (isNaN(start) || isNaN(finish)) return showError('Enter valid start and finish times.');
+    if (start < 0)                      return showError('Start time cannot be negative.');
+    if (finish <= start)                return showError('Finish must be greater than start.');
+    activities.push({id: nextId++, name, start, finish});
+    document.getElementById('inp-name').value  = '';
+    document.getElementById('inp-start').value  = '';
+    document.getElementById('inp-finish').value = '';
+    document.getElementById('inp-name').focus();
+    renderList();
+    document.getElementById('results-section').style.display = 'none';
+  }
+
+  function removeActivity(id) {
+    activities = activities.filter(a => a.id !== id);
+    renderList();
+    document.getElementById('results-section').style.display = 'none';
+  }
+
+  // ── Render activity input table ───────────────────────────
+  function renderList() {
+    const el = document.getElementById('activity-list');
+    if (!activities.length) {
+      el.innerHTML = '<div class="empty-msg">No activities yet.</div>'; return;
+    }
+    el.innerHTML = `<table class="act-table">
+      <thead><tr><th>#</th><th>Name</th><th>Start</th><th>Finish</th><th>Duration</th><th></th></tr></thead>
+      <tbody>${activities.map((a,i) => `
+        <tr>
+          <td class="mono">${String(i+1).padStart(2,'0')}</td>
+          <td style="font-weight:500;color:var(--text);">${a.name}</td>
+          <td class="mono">${a.start}</td>
+          <td class="mono">${a.finish}</td>
+          <td class="mono" style="color:var(--text2);">${a.finish-a.start}</td>
+          <td><button class="btn btn-danger" onclick="removeActivity(${a.id})">✕</button></td>
+        </tr>`).join('')}
+      </tbody></table>`;
+  }
+
+  // ── Run greedy — calls real C backend ────────────────────
+  async function runGreedy() {
+    if (!activities.length) return showError('Add at least one activity first.');
+    const btn = document.getElementById('run-btn');
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner"></span> Running C program...';
+
+    try {
+      const res = await fetch(API, {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify(activities)
+      });
+      if (!res.ok) throw new Error(`Server error: ${res.status}`);
+      const data = await res.json();
+      if (data.error) throw new Error(data.error);
+      renderResults(data);
+      document.getElementById('results-section').style.display = 'block';
+      setTimeout(() => document.getElementById('results-section').scrollIntoView({behavior:'smooth'}), 50);
+    } catch (err) {
+      showError('Could not reach C backend. Is server.py running? — ' + err.message);
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = '▶ Run Greedy (C Backend)';
+    }
+  }
+
+  // ── Render results from C backend response ────────────────
+  function renderResults(data) {
+    document.getElementById('stat-total').textContent = data.total;
+    document.getElementById('stat-sel').textContent   = data.selectedCount;
+    document.getElementById('stat-rej').textContent   = data.rejectedCount;
+
+    // Result table (sorted array has picked flag)
+    const rows = data.sorted || [];
+    document.getElementById('result-table-wrap').innerHTML = `
+      <table class="result-table">
+        <thead><tr><th>#</th><th>Name</th><th>Start</th><th>Finish</th><th>Duration</th><th>Status</th></tr></thead>
+        <tbody>${rows.map((a,i) => `
+          <tr>
+            <td class="mono" style="color:var(--text3);">${String(i+1).padStart(2,'0')}</td>
+            <td style="font-weight:${a.picked?600:400};color:${a.picked?'var(--text)':'var(--text2)'};">${a.name}</td>
+            <td class="mono">${a.start}</td>
+            <td class="mono">${a.finish}</td>
+            <td class="mono" style="color:var(--text2);">${a.finish-a.start}</td>
+            <td><span class="badge ${a.picked?'badge-yes':'badge-no'}">${a.picked?'SELECTED':'REJECTED'}</span></td>
+          </tr>`).join('')}
+        </tbody>
+      </table>`;
+
+    // Timeline
+    const maxF = Math.max(...rows.map(a => a.finish));
+    document.getElementById('timeline').innerHTML = rows.map((a,i) => {
+      const col = PALETTE[i % PALETTE.length];
+      const left  = (a.start / maxF * 100).toFixed(2);
+      const width = ((a.finish - a.start) / maxF * 100).toFixed(2);
+      return `<div class="tl-row">
+        <div class="tl-name" title="${a.name}">${a.name}</div>
+        <div class="tl-track">
+          <div class="tl-bar" style="left:${left}%;width:${width}%;background:${a.picked?col.bg:'#2a2d3e'};color:${a.picked?col.fg:'#555a70'};">
+            ${a.start}–${a.finish}
+          </div>
+        </div>
+        <div class="tl-time">${a.start}→${a.finish}</div>
+      </div>`;
+    }).join('');
+
+    // Step log
+    document.getElementById('step-log').innerHTML =
+      (data.steps || []).map(s => `<div class="step-${s.type}">${s.text}</div>`).join('');
+  }
+
+  // ── Sample data ───────────────────────────────────────────
+  function loadSample() {
+    activities = []; nextId = 1;
+    [{name:'Morning Yoga',start:0,finish:2},{name:'Team Standup',start:1,finish:3},
+     {name:'Lecture A',start:3,finish:5},{name:'Workshop',start:2,finish:6},
+     {name:'Lunch Break',start:5,finish:7},{name:'Lab Session',start:4,finish:8},
+     {name:'Evening Talk',start:7,finish:9},{name:'Film Screening',start:8,finish:11}]
+    .forEach(s => activities.push({id:nextId++,...s}));
+    renderList();
+    document.getElementById('results-section').style.display = 'none';
+  }
+
+  function clearAll() {
+    activities = []; nextId = 1; renderList();
+    document.getElementById('results-section').style.display = 'none';
+  }
+
+  function switchTab(id) {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.code-panel').forEach(p => p.classList.remove('active'));
+    document.querySelector(`[onclick="switchTab('${id}')"]`).classList.add('active');
+    document.getElementById('tab-' + id).classList.add('active');
+  }
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && document.activeElement.tagName === 'INPUT') addActivity();
+  });
+</script>
+
+</body>
+</html>
